@@ -1,0 +1,53 @@
+name: Package CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-postinstall:
+    name: Test the postinstall script
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone the repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Pack the local test package
+        run: npm pack ./local-test-pkg --pack-destination ./test-consumer
+
+      - name: Test npm install with --ignore-scripts
+        run: |
+          npm --prefix ./test-consumer install --no-save --ignore-scripts ./test-consumer/local-postinstall-test-1.0.0.tgz
+          if [ -f ./test-consumer/postinstall-test-marker.txt ]; then
+            echo "Error: npm ran the postinstall script with --ignore-scripts."
+            exit 1
+          fi
+
+      - name: Clean the consumer project directory
+        run: rm -rf ./test-consumer/node_modules ./test-consumer/package-lock.json
+
+      - name: Test npm install with the default settings
+        run: |
+          npm --prefix ./test-consumer install --no-save ./test-consumer/local-postinstall-test-1.0.0.tgz
+          test -f ./test-consumer/postinstall-test-marker.txt
+          cat ./test-consumer/postinstall-test-marker.txt
+
+      - name: Upload the package tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-postinstall-test-tarball
+          path: ./test-consumer/local-postinstall-test-1.0.0.tgz
+          if-no-files-found: error

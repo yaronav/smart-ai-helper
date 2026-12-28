@@ -1,0 +1,6 @@
+{
+  "name": "test-consumer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local consumer project to test npm postinstall behavior."
+}
